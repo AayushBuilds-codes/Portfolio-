@@ -190,19 +190,23 @@ class NovaKnowledgeStore {
     ingestDOMKnowledge() {
         this.domItems = [];
 
-        // 1. Projects Scraped from DOM or global window.projects array
-        if (typeof window.projects !== 'undefined' && Array.isArray(window.projects)) {
-            window.projects.forEach(p => {
-                const tags = Array.isArray(p.tags) ? p.tags.join(', ') : '';
-                this.domItems.push({
-                    id: 'dom_proj_' + (p.id || p.title),
-                    intent: `Tell me about the ${p.title} project`,
-                    response: `**[${p.title}](${p.liveDemo || p.githubUrl || '#'})**: ${p.description}<br><br>• **Tech Stack**: ${tags}<br>• **Source Code**: [GitHub Repository](${p.githubUrl || '#'})<br>• **Live Demo**: [Launch Project Demo](${p.liveDemo || '#'})`,
-                    category: 'projects',
-                    tags: ['project', p.title.toLowerCase(), ...(p.tags || []).map(t => t.toLowerCase())]
-                });
+        // 1. Projects Scraped from global projects array
+        const projectList = (typeof projects !== 'undefined' && Array.isArray(projects))
+            ? projects
+            : (Array.isArray(window.projects) ? window.projects : []);
+        projectList.forEach(p => {
+            const techList = Array.isArray(p.tech) ? p.tech : (Array.isArray(p.tags) ? p.tags : []);
+            const tags = techList.join(', ');
+            const demoLink = p.demoUrl || p.liveDemo || p.repoUrl || p.githubUrl || '#';
+            const repoLink = p.repoUrl || p.githubUrl || '#';
+            this.domItems.push({
+                id: 'dom_proj_' + (p.id || p.title),
+                intent: `Tell me about the ${p.title} project`,
+                response: `**[${p.title}](${demoLink})**: ${p.description}<br><br>• **Tech Stack**: ${tags}<br>• **Source Code**: [GitHub Repository](${repoLink})<br>• **Live Demo**: [Launch Project Demo](${demoLink})`,
+                category: 'projects',
+                tags: ['project', p.title.toLowerCase(), ...techList.map(t => t.toLowerCase())]
             });
-        }
+        });
 
         // 2. Timeline Experience Items
         document.querySelectorAll('.timeline-item').forEach((item, idx) => {

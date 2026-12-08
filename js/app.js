@@ -804,6 +804,11 @@ async function syncGitHubData(forceSync = false) {
 
         // 4. Map raw repositories into explorer objects
         githubReposCached = repos.map(repo => {
+            const matchedProject = projects.find(p => p.repoUrl && p.repoUrl.toLowerCase().includes(repo.name.toLowerCase()));
+            const fallbackPagesUrl = repo.has_pages ? `https://aayushbuilds-codes.github.io/${repo.name}/` : '';
+            const safeHomepage = (repo.homepage && !repo.homepage.includes('event-orgainser-website.vercel.app')) ? repo.homepage : '';
+            const resolvedDemoUrl = (matchedProject && matchedProject.demoUrl) || safeHomepage || fallbackPagesUrl || repo.html_url;
+
             return {
                 id: `github-${repo.id}`,
                 title: repo.name.replace(/-/g, ' ').replace(/_/g, ' '),
@@ -812,7 +817,7 @@ async function syncGitHubData(forceSync = false) {
                 longDescription: `A live repository hosted on GitHub named "${repo.name}". ${repo.description || "This project is part of Aayush Agarwal's open source developer package."}`,
                 image: '', // Graphic fallback
                 tech: repo.language ? [repo.language] : ['Codebase'],
-                demoUrl: repo.homepage || repo.html_url,
+                demoUrl: resolvedDemoUrl,
                 repoUrl: repo.html_url,
                 stars: repo.stargazers_count,
                 forks: repo.forks_count,
